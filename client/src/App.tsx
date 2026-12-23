@@ -23,6 +23,9 @@ const Security = lazy(() =>
 const TermsOfService = lazy(() =>
   import("@/pages/TermsOfService").then((m) => ({ default: m.TermsOfService })),
 );
+const ReportCard = lazy(() =>
+  import("@/pages/ReportCard").then((m) => ({ default: m.ReportCard })),
+);
 const NotFound = lazy(() => import("@/pages/not-found"));
 import { ScrollToTop } from "@/components/ScrollToTop";
 
@@ -43,6 +46,7 @@ function Router() {
           <Route path="/privacy" component={Privacy} />
           <Route path="/security" component={Security} />
           <Route path="/terms" component={TermsOfService} />
+          <Route path="/report-card" component={ReportCard} />
           <Route path="/solutions" component={Home} />{" "}
           {/* For now, route back to home anchor in real app */}
           <Route component={NotFound} />

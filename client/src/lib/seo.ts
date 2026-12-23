@@ -5,7 +5,7 @@ export const SITE_URL = "https://atsolutionsai.com";
 export const SITE_NAME = "A&T Solutions";
 export const OG_IMAGE = `${SITE_URL}/opengraph.jpg`;
 
-export type PageMeta = { title: string; description: string };
+export type PageMeta = { title: string; description: string; image?: string };
 
 export const pages: Record<string, PageMeta> = {
   "/": {
@@ -35,6 +35,13 @@ export const pages: Record<string, PageMeta> = {
     title: "Terms of Service | A&T Solutions",
     description: "Terms of Service for A&T AI Solutions LLC.",
   },
+  "/report-card": {
+    title: "What grade does your month-end close get?",
+    description:
+      "Answer a few quick questions about how your team closes the books and get an A to F grade, a comparison with other commercial real estate firms, and the first thing worth fixing.",
+    // No dedicated 1200x630 share image exists yet — falls back to OG_IMAGE.
+    // Add `image: \`${SITE_URL}/report-card-og.jpg\`` here once that asset exists.
+  },
 };
 
 export const notFoundMeta: PageMeta = {
@@ -42,9 +49,11 @@ export const notFoundMeta: PageMeta = {
   description: "The page you were looking for doesn't exist.",
 };
 
-export function getPageMeta(path: string): PageMeta & { url: string; indexable: boolean } {
+export function getPageMeta(path: string): PageMeta & { url: string; image: string; indexable: boolean } {
   const clean = path.replace(/\/+$/, "") || "/";
   const meta = pages[clean];
-  if (meta) return { ...meta, url: clean === "/" ? `${SITE_URL}/` : `${SITE_URL}${clean}`, indexable: true };
-  return { ...notFoundMeta, url: `${SITE_URL}${clean}`, indexable: false };
+  if (meta) {
+    return { ...meta, url: clean === "/" ? `${SITE_URL}/` : `${SITE_URL}${clean}`, image: meta.image ?? OG_IMAGE, indexable: true };
+  }
+  return { ...notFoundMeta, url: `${SITE_URL}${clean}`, image: OG_IMAGE, indexable: false };
 }

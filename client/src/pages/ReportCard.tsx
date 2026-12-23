@@ -1,0 +1,554 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { FormEvent, RefObject } from "react";
+import { SiteLayout } from "@/components/SiteLayout";
+import "@/styles/report-card.css";
+import {
+  SAMPLE_ANSWERS,
+  isOwner,
+  questionPath,
+  letterGrade,
+  score,
+  type Answers,
+  type Grade,
+  type Question,
+  type ScoreResult,
+} from "@shared/report-card";
+
+const STORAGE_KEY = "at-report-card-state";
+const NS_LABEL = "Not sure";
+const BOOKING_URL = "/book";
+
+type View = "quiz" | "result";
+
+interface RCState {
+  answers: Answers;
+  index: number;
+  view: View;
+  open: boolean;
+  sample: boolean;
+}
+
+const INITIAL_STATE: RCState = { answers: {}, index: 0, view: "quiz", open: false, sample: false };
+
+function loadStoredState(): RCState | null {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && parsed.answers) {
+      return { ...INITIAL_STATE, ...parsed };
+    }
+  } catch {
+    // Corrupt or unavailable storage (e.g. private browsing) — start fresh.
+  }
+  return null;
+}
+
+const BLURB: Record<Grade, [string, string]> = {
+  A: ["Your close is in great shape.", "Most of the routine work runs itself. The gains left are small and specific."],
+  B: ["Your close is solid, with room to speed up.", "The basics work. One or two manual steps are likely setting your pace."],
+  C: ["Your close works, but it leans on manual effort.", "Your team gets it done each month by hand. That gets harder with every property you add."],
+  D: ["Your close is slowed down by manual work.", "The process depends on a few people doing the same tasks every month. A couple of fixes would show up quickly."],
+  F: ["Your close needs attention.", "The numbers arrive late and take a lot of effort. The upside is that the first fix usually makes a visible difference."],
+};
+
+const DAYS_LABELS = ["5 days or fewer", "6 to 7 days", "8 to 10 days", "11 to 15 days", "16 days or more"];
+const DAYS_TOP = [5, 7, 10, 15, 20];
+const HOURS_LABELS = ["Under 40", "40 to 100", "100 to 200", "200 to 300", "More than 300"];
+const HOURS_WEEKS = ["", "1 to 2.5", "2.5 to 5", "5 to 7.5", "more than 7.5"];
+const SOURCE_NOTE =
+  "Sources: Agora and Talker Research, 200 commercial real estate professionals, 2026 report. Vena Solutions, over 600 finance professionals in all industries, 2026. Your bar shows the top of the range you picked.";
+
+function emailValid(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+}
+
+function buildCopyText(r: ScoreResult): string {
+  const lines = [`Month-end close report card: ${r.letter} (${r.pct}/100)`, ...r.cats.map((c) => `${c.n}: ${letterGrade(c.p)}`)];
+  if (r.weak[0]) lines.push(`Fix first: ${r.weak[0].q.fix![0]}`);
+  return lines.join("\n");
+}
+
+export function ReportCard() {
+  const [state, setState] = useState<RCState>(INITIAL_STATE);
+  const [hydrated, setHydrated] = useState(false);
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [formError, setFormError] = useState("");
+  const [copiedText, setCopiedText] = useState("");
+  const [focusTrigger, setFocusTrigger] = useState(0);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const skipFocus = useRef(true);
+
+  // Restore after mount only, so the first client render matches the prerendered
+  // HTML exactly (no hydration mismatch) and crawlers/first paint always see Q1.
+  useEffect(() => {
+    const restored = loadStoredState();
+    if (restored) setState(restored);
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore — e.g. private browsing with storage disabled
+    }
+  }, [state, hydrated]);
+
+  useEffect(() => {
+    if (skipFocus.current) {
+      skipFocus.current = false;
+      return;
+    }
+    headingRef.current?.focus({ preventScroll: true });
+    const rect = cardRef.current?.getBoundingClientRect();
+    if (rect && rect.top < 0) cardRef.current?.scrollIntoView();
+  }, [focusTrigger]);
+
+  const owner = isOwner(state.answers);
+  const path = useMemo(() => questionPath(state.answers), [state.answers.role]);
+  const current = path[state.index];
+  const result = useMemo(() => (state.view === "result" ? score(state.answers) : null), [state.view, state.answers]);
+
+  function bump() {
+    setFocusTrigger((n) => n + 1);
+  }
+
+  function selectOption(q: Question, idx: number) {
+    setState((s) => {
+      const answers = { ...s.answers, [q.id]: idx };
+      const nextPath = questionPath(answers);
+      let index = s.index + 1;
+      let view: View = s.view;
+      if (index >= nextPath.length) {
+        index = nextPath.length - 1;
+        view = "result";
+      }
+      return { ...s, answers, index, view };
+    });
+    bump();
+  }
+
+  function back() {
+    setState((s) => ({ ...s, index: Math.max(0, s.index - 1) }));
+    bump();
+  }
+
+  function showSample() {
+    setState({ answers: { ...SAMPLE_ANSWERS }, index: 0, view: "result", open: true, sample: true });
+    bump();
+  }
+
+  function redo() {
+    setState((s) => (s.sample ? { ...INITIAL_STATE } : { ...s, view: "quiz", index: 0 }));
+    setFormError("");
+    setCopiedText("");
+    bump();
+  }
+
+  function handleSubmit(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    if (!emailValid(email.trim())) {
+      setFormError("Enter a work email, like name@company.com.");
+      return;
+    }
+    setFormError("");
+    // Phase A: no backend endpoint yet, so nothing is sent or saved — see the
+    // notice below the button. Phase B wires this to a Netlify Function.
+    setState((s) => ({ ...s, open: true }));
+    bump();
+  }
+
+  async function copyResults() {
+    if (!result) return;
+    const text = buildCopyText(result);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedText("Copied. Paste it into an email or message.");
+    } catch {
+      setCopiedText(text);
+    }
+  }
+
+  const unsure = result ? !result.enough : false;
+
+  return (
+    <SiteLayout>
+      <div className="at-report-card">
+        {state.view === "quiz" && current && (
+          <section className={`rc-quiz${state.index > 0 ? " rc-going" : ""}`}>
+            <div className="rc-wrap rc-quiz-wrap">
+              <div className="rc-intro">
+                <h1>What grade does your month&#8209;end close get?</h1>
+                <p>
+                  Answer a few quick questions about how your team closes the books. You&rsquo;ll get an A to F
+                  grade, a comparison with other firms, and the first thing worth fixing.
+                </p>
+                <p>About 3 minutes. No financial data needed.</p>
+                <Skyline answers={state.answers} index={state.index} pathLength={path.length} />
+              </div>
+              <div>
+                <div id="rc-card" ref={cardRef}>
+                  <span id="rc-count" aria-live="polite">
+                    {state.answers.role == null ? "Question 1" : `Question ${state.index + 1} of ${path.length}`}
+                  </span>
+                  <h2 ref={headingRef} tabIndex={-1}>
+                    {current.q}
+                  </h2>
+                  <p className="rc-hint">{current.h || ""}</p>
+                  <div className="rc-opts">
+                    {current.o.map((text, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        aria-pressed={state.answers[current.id] === idx}
+                        onClick={() => selectOption(current, idx)}
+                      >
+                        {text}
+                      </button>
+                    ))}
+                    {current.ns && (
+                      <button
+                        type="button"
+                        className="rc-ns"
+                        aria-pressed={state.answers[current.id] === -1}
+                        onClick={() => selectOption(current, -1)}
+                      >
+                        {NS_LABEL}
+                      </button>
+                    )}
+                  </div>
+                  <div className="rc-nav">
+                    <button
+                      type="button"
+                      className="rc-link"
+                      style={{ visibility: state.index ? "visible" : "hidden" }}
+                      onClick={back}
+                    >
+                      Back
+                    </button>
+                    {state.index === 0 && (
+                      <button type="button" className="rc-link" onClick={showSample}>
+                        See a sample report
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div className="rc-ground" />
+          </section>
+        )}
+
+        {state.view === "result" && result && (
+          <ResultSection
+            result={result}
+            state={state}
+            owner={owner}
+            unsure={unsure}
+            headingRef={headingRef}
+            onRedo={redo}
+            email={email}
+            name={name}
+            onEmailChange={setEmail}
+            onNameChange={setName}
+            formError={formError}
+            onSubmit={handleSubmit}
+            onCopy={copyResults}
+            copiedText={copiedText}
+          />
+        )}
+
+        <About />
+      </div>
+    </SiteLayout>
+  );
+}
+
+function Skyline({ answers, index, pathLength }: { answers: Answers; index: number; pathLength: number }) {
+  const done = answers.role == null ? 0 : Math.min(index, pathLength);
+  const lit = pathLength ? Math.round((done / pathLength) * 24) : 0;
+  let k = 0;
+  const sizes: Array<[number, string]> = [
+    [3, ""],
+    [5, "m"],
+    [4, ""],
+  ];
+  return (
+    <div className="rc-city" aria-hidden="true">
+      {sizes.map(([rows, cls], bi) => {
+        const windows = [];
+        for (let i = 0; i < rows * 2; i++) {
+          const on = k < lit;
+          k++;
+          windows.push(<i key={i} className={on ? "on" : undefined} />);
+        }
+        return (
+          <div key={bi} className={cls ? `rc-bld ${cls}` : "rc-bld"}>
+            {windows}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+interface ResultSectionProps {
+  result: ScoreResult;
+  state: RCState;
+  owner: boolean;
+  unsure: boolean;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  onRedo: () => void;
+  email: string;
+  name: string;
+  onEmailChange: (v: string) => void;
+  onNameChange: (v: string) => void;
+  formError: string;
+  onSubmit: (ev: FormEvent<HTMLFormElement>) => void;
+  onCopy: () => void;
+  copiedText: string;
+}
+
+function ResultSection({
+  result: r,
+  state,
+  owner,
+  unsure,
+  headingRef,
+  onRedo,
+  email,
+  name,
+  onEmailChange,
+  onNameChange,
+  formError,
+  onSubmit,
+  onCopy,
+  copiedText,
+}: ResultSectionProps) {
+  const low = r.weak[0];
+  const grade = unsure ? "?" : r.letter;
+  const heading = unsure ? "There isn’t enough here for a fair grade." : BLURB[r.letter][0];
+  const paragraph = unsure
+    ? "You marked many answers “not sure.” The person who runs your close can finish this in about 3 minutes."
+    : BLURB[r.letter][1] + (low ? ` You lost the most points on ${low.q.cat === "Bank recs" ? "bank reconciliations" : low.q.cat!.toLowerCase()}.` : "");
+  const showGate = !state.open && !unsure;
+  const showFull = state.open && !unsure;
+
+  return (
+    <section>
+      <div className="rc-top">
+        <div className="rc-wrap">
+          <div className="rc-grade">{grade}</div>
+          <div>
+            {state.sample && <span className="rc-tag">Sample report</span>}
+            <h1 ref={headingRef} tabIndex={-1}>
+              {heading}
+            </h1>
+            <p>{paragraph}</p>
+            <button type="button" className="rc-link" onClick={onRedo}>
+              Change my answers
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {showGate && (
+        <div className="rc-gate">
+          <div className="rc-wrap">
+            <div>
+              <h2>Get the full report</h2>
+              <ul>
+                <li>Your grade in each part of the close</li>
+                <li>How your timing compares with other firms</li>
+                <li>The first two things to fix, and how</li>
+              </ul>
+            </div>
+            <form className="rc-form" noValidate onSubmit={onSubmit}>
+              <label>
+                First name
+                <input
+                  value={name}
+                  onChange={(e) => onNameChange(e.target.value)}
+                  autoComplete="given-name"
+                />
+              </label>
+              <label>
+                Work email
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => onEmailChange(e.target.value)}
+                  autoComplete="email"
+                  inputMode="email"
+                />
+              </label>
+              <span className="rc-err" role="alert">
+                {formError}
+              </span>
+              <button className="rc-btn" type="submit">
+                Show my full report
+              </button>
+              <p className="rc-small">
+                We&rsquo;ll email you a copy and may follow up about your results. You can opt out any time. We
+                never share your answers with your firm&rsquo;s name attached.
+              </p>
+              <p className="rc-small">Preview version: nothing you type here is saved or sent.</p>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {showFull && <FullReport result={r} state={state} owner={owner} onCopy={onCopy} copiedText={copiedText} />}
+    </section>
+  );
+}
+
+function FullReport({
+  result: r,
+  state,
+  owner,
+  onCopy,
+  copiedText,
+}: {
+  result: ScoreResult;
+  state: RCState;
+  owner: boolean;
+  onCopy: () => void;
+  copiedText: string;
+}) {
+  const ent = state.answers.ent;
+  const days = state.answers.days;
+  const peers: Array<{ label: string; days: number; text: string }> = [];
+  if (days != null && days >= 0) {
+    peers.push({ label: "You", days: DAYS_TOP[days], text: DAYS_LABELS[days] });
+  }
+  peers.push({ label: "Commercial real estate firms, average", days: 6.9, text: "6.9 days" });
+  if (ent === 0) peers.push({ label: "Finance teams with one entity, average", days: 4.7, text: "4.7 days" });
+  else if (ent >= 2) peers.push({ label: "Finance teams with more than 10 entities, average", days: 8.3, text: "8.3 days" });
+  else peers.push({ label: "Finance teams in all industries, average", days: 6.2, text: "6.2 days" });
+
+  const fixes = r.weak.slice(0, 2);
+  const hrs = state.answers.hrs;
+  const closingHeading = owner
+    ? "Send this to whoever runs your close"
+    : r.letter === "A"
+      ? "Want a second opinion on the last few steps?"
+      : "See where the hours go";
+  const closingParagraph = owner
+    ? "They can take the detailed version in about 3 minutes. Then we can walk through both sets of answers together, free."
+    : "In a free 20-minute review, we’ll go through your answers, look at your slowest step and tell you what’s worth automating. If it isn’t worth it, we’ll say so.";
+
+  return (
+    <>
+      <div className="rc-sec">
+        <div className="rc-wrap">
+          <h2>Where your grade comes from</h2>
+          <p>Taller is better. This grades the process, not the people running it.</p>
+          <div className="rc-sky">
+            {r.cats.map((c) => (
+              <div key={c.n} className={c.p < 55 ? "rc-low" : undefined}>
+                <span className="rc-grade">{letterGrade(c.p)}</span>
+                <i style={{ height: `${Math.max(8, c.p * 0.74)}%` }} />
+              </div>
+            ))}
+          </div>
+          <div className="rc-names">
+            {r.cats.map((c) => (
+              <span key={c.n}>{c.n}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="rc-sec rc-pale">
+        <div className="rc-wrap">
+          <h2>{days != null && days >= 0 ? "How your timing compares" : "How long other firms take"}</h2>
+          <p>Business days to finish the close.</p>
+          <div className="rc-bars">
+            {peers.map((p) => (
+              <div key={p.label} className={p.label === "You" ? "rc-you" : undefined}>
+                <span>{p.label}</span>
+                <b>{p.text}</b>
+                <i style={{ width: `${(p.days / 20) * 100}%` }} />
+              </div>
+            ))}
+          </div>
+          <p className="rc-small" style={{ marginTop: 18 }}>
+            {SOURCE_NOTE}
+          </p>
+        </div>
+      </div>
+      <div className="rc-sec">
+        <div className="rc-wrap">
+          <h2>What to fix first</h2>
+          <div className="rc-fix">
+            {fixes.length ? (
+              fixes.map((f, i) => (
+                <div key={i}>
+                  <h3>{f.q.fix![0]}</h3>
+                  <p>{f.q.fix![1]}</p>
+                </div>
+              ))
+            ) : (
+              <p>Nothing stands out. Keep your checklist current as you add properties.</p>
+            )}
+          </div>
+          {hrs != null && hrs > 0 && (
+            <p>
+              Your team puts in {HOURS_LABELS[hrs].toLowerCase()} hours each close. That&rsquo;s{" "}
+              {HOURS_WEEKS[hrs]} full work weeks, every month.
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="rc-sec rc-pale">
+        <div className="rc-wrap">
+          <h2>{closingHeading}</h2>
+          <p>{closingParagraph}</p>
+          <div className="rc-act">
+            <a className="rc-btn" href={BOOKING_URL}>
+              Book a 20-minute review
+            </a>
+            <button className="rc-btn alt" type="button" onClick={onCopy}>
+              Copy my results
+            </button>
+          </div>
+          <p className="rc-small" role="status">
+            {copiedText}
+          </p>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function About() {
+  return (
+    <section className="rc-about">
+      <div className="rc-wrap">
+        <div>
+          <h2>How grading works</h2>
+          <p>
+            Each answer earns points, and timing, bank reconciliation, invoices and entries count most. 85 and up is
+            an A, 70 a B, 55 a C, 40 a D. The scale is our own judgment, not an industry standard.
+          </p>
+        </div>
+        <div>
+          <h2>Who made this</h2>
+          <p>
+            A&amp;T Solutions. We build software that takes manual work out of the month-end close, so yes,
+            we&rsquo;d like to help. For one Chicago shopping-center owner, our bank reconciliation software saves
+            the team 20 hours every month.
+          </p>
+        </div>
+        <div>
+          <h2>What we ask for</h2>
+          <p>Only how your close works. Please don&rsquo;t send bank details, tenant names or financial statements.</p>
+        </div>
+      </div>
+    </section>
+  );
+}

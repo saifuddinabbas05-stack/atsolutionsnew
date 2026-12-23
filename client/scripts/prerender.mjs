@@ -51,8 +51,10 @@ function buildPage(routePath, body, metaPath = routePath) {
   html = setAttr(html, 'property="og:url"', "content", meta.url);
   html = setAttr(html, 'property="og:title"', "content", meta.title);
   html = setAttr(html, 'property="og:description"', "content", meta.description);
+  html = setAttr(html, 'property="og:image"', "content", meta.image);
   html = setAttr(html, 'name="twitter:title"', "content", meta.title);
   html = setAttr(html, 'name="twitter:description"', "content", meta.description);
+  html = setAttr(html, 'name="twitter:image"', "content", meta.image);
 
   // Secondary pages load their CSS from lazy chunks; link it up front to avoid unstyled content.
   if (routePath !== "/") {
