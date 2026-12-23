@@ -9,6 +9,7 @@
     "build": "vite build && node client/scripts/prerender.mjs vite.config.ts && esbuild server/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist",
     "start": "NODE_ENV=production node dist/index.js",
     "check": "tsc",
+    "test": "tsx shared/report-card.test.ts",
     "db:push": "drizzle-kit push"
   },
   "notes": "removed framer motion dependency",

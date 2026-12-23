@@ -1,0 +1,68 @@
+[
+  {
+    "name": "typical controller",
+    "answers": { "role": 1, "ent": 1, "days": 2, "rep": 2, "bank": 2, "exc": 2, "inv": 1, "ent2": 2, "sign": 1, "corr": 1, "hrs": 2, "sys": 0 },
+    "grade": "D",
+    "score": 54,
+    "areas": { "Speed": "D", "Bank recs": "D", "Invoices": "B", "Entries": "D", "Review": "B" },
+    "fixes": ["Find your slowest step", "Stop matching the easy transactions by hand"]
+  },
+  {
+    "name": "same answers, 11-25 entities",
+    "answers": { "role": 1, "ent": 2, "days": 2, "rep": 2, "bank": 2, "exc": 2, "inv": 1, "ent2": 2, "sign": 1, "corr": 1, "hrs": 2, "sys": 0 },
+    "grade": "C",
+    "score": 58,
+    "areas": { "Speed": "C", "Bank recs": "D", "Invoices": "B", "Entries": "D", "Review": "B" },
+    "fixes": ["Stop matching the easy transactions by hand", "Get recurring entries out of Excel"]
+  },
+  {
+    "name": "controller best",
+    "answers": { "role": 1, "ent": 0, "days": 0, "rep": 0, "bank": 0, "exc": 0, "inv": 0, "ent2": 0, "sign": 0, "corr": 0, "hrs": 0, "sys": 0 },
+    "grade": "A",
+    "score": 100,
+    "areas": { "Speed": "A", "Bank recs": "A", "Invoices": "A", "Entries": "A", "Review": "A" },
+    "fixes": []
+  },
+  {
+    "name": "controller worst",
+    "answers": { "role": 1, "ent": 1, "days": 4, "rep": 4, "bank": 3, "exc": 3, "inv": 3, "ent2": 3, "sign": 3, "corr": 3, "hrs": 4, "sys": 5 },
+    "grade": "F",
+    "score": 0,
+    "areas": { "Speed": "F", "Bank recs": "F", "Invoices": "F", "Entries": "F", "Review": "F" },
+    "fixes": ["Find your slowest step", "Stop matching the easy transactions by hand"]
+  },
+  {
+    "name": "some not sure",
+    "answers": { "role": 2, "ent": 1, "days": 1, "rep": -1, "bank": 1, "exc": -1, "inv": 2, "ent2": 1, "sign": 1, "corr": 0, "hrs": -1, "sys": 1 },
+    "grade": "B",
+    "score": 70,
+    "areas": { "Speed": "C", "Bank recs": "B", "Invoices": "D", "Entries": "B", "Review": "A" },
+    "fixes": ["Move the invoice cutoff earlier", "Find your slowest step"]
+  },
+  {
+    "name": "controller all not sure",
+    "answers": { "role": 1, "ent": 1, "days": -1, "rep": -1, "bank": -1, "exc": -1, "inv": -1, "ent2": -1, "sign": -1, "corr": -1, "hrs": -1, "sys": -1 },
+    "grade": null
+  },
+  {
+    "name": "typical owner",
+    "answers": { "role": 0, "ent": 1, "rep": 2, "now": 1, "stat": 2, "sign": 2, "corr": 1, "sys": 1 },
+    "grade": "C",
+    "score": 57,
+    "areas": { "Speed": "D", "Visibility": "C", "Review": "C" },
+    "fixes": ["Set a delivery date for the numbers", "Make close status visible"]
+  },
+  {
+    "name": "owner best",
+    "answers": { "role": 0, "ent": 0, "rep": 0, "now": 0, "stat": 0, "sign": 0, "corr": 0, "sys": 0 },
+    "grade": "A",
+    "score": 100,
+    "areas": { "Speed": "A", "Visibility": "A", "Review": "A" },
+    "fixes": []
+  },
+  {
+    "name": "owner all not sure",
+    "answers": { "role": 0, "ent": 1, "rep": -1, "now": -1, "stat": -1, "sign": -1, "corr": -1, "sys": -1 },
+    "grade": null
+  }
+]
