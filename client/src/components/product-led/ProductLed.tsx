@@ -29,6 +29,14 @@ function BookLink({ compact = false, light = false }: { compact?: boolean; light
   );
 }
 
+function GradeLink() {
+  return (
+    <Link className="ac-grade-link" href="/report-card">
+      Grade your close
+    </Link>
+  );
+}
+
 function HeroVideo() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
@@ -103,7 +111,10 @@ export function ProductLed() {
               {label}
             </a>
           ))}
-          <BookLink compact />
+          <div className="ac-cta-row">
+            <BookLink compact />
+            <GradeLink />
+          </div>
         </nav>
       </header>
 
@@ -259,7 +270,10 @@ export function ProductLed() {
         <section className="ac-final ac-container" aria-labelledby="ac-final-heading">
           <h2 id="ac-final-heading">How many hours does your close take today?</h2>
           <p>Get a free assessment. We’ll show you where the hours are going and how many we can save.</p>
-          <BookLink light />
+          <div className="ac-cta-row">
+            <BookLink light />
+            <GradeLink />
+          </div>
           <small className="ac-final-note">No commitment. Start with one conversation.</small>
         </section>
       </main>

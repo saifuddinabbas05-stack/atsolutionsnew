@@ -30,6 +30,9 @@
 .at-close .ac-button { display: inline-flex; align-items: center; justify-content: center; gap: 19px; min-height: 50px; padding: 13px 21px; border-radius: 6px; background: var(--green); color: #fff; font-size: 13px; line-height: 1.5; font-weight: 550; transition: transform .2s ease; }
 .at-close .ac-button:hover { transform: translateY(-2px); }
 .at-close .ac-nav .ac-button { min-height: 43px; padding: 11px 17px; font-size: 12px; }
+.at-close .ac-cta-row { display: inline-flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.at-close .ac-grade-link { font-size: 13px; font-weight: 550; color: inherit; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+.at-close .ac-final .ac-grade-link { color: #fff; }
 .at-close .ac-menu { display: none; background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 9px; }
 .at-close .ac-hero { padding-block: 100px 110px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 64px; align-items: center; }
 .at-close .ac-hero-copy { width: 100%; }
