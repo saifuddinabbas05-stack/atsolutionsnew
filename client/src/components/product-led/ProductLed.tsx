@@ -111,10 +111,8 @@ export function ProductLed() {
               {label}
             </a>
           ))}
-          <div className="ac-cta-row">
-            <BookLink compact />
-            <GradeLink />
-          </div>
+          <BookLink compact />
+          <GradeLink />
         </nav>
       </header>
 
