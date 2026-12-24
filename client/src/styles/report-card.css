@@ -62,7 +62,6 @@
 .at-report-card .rc-top p { margin-top: 12px; max-width: 56ch; color: #e6eee9; }
 .at-report-card .rc-tag { display: inline-block; background: var(--rc-lit); color: #24332d; font-weight: 600; font-size: 14px; padding: 3px 10px; border-radius: 4px; margin-bottom: 12px; }
 .at-report-card .rc-top .rc-link { color: #fff; margin-top: 6px; }
-.at-report-card .rc-gate { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 5vw, 56px); padding-block: clamp(28px, 5vw, 56px); }
 .at-report-card .rc-gate h2, .at-report-card .rc-sec h2 { font-size: clamp(24px, 3.4vw, 32px); }
 .at-report-card .rc-gate li { margin: 8px 0; }
 .at-report-card .rc-gate ul { padding-left: 20px; color: var(--rc-soft); }
@@ -93,15 +92,20 @@
 .at-report-card .rc-pale { background: var(--rc-pale); }
 .at-report-card .rc-act { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
 @media (max-width: 700px) {
-  .at-report-card .rc-gate, .at-report-card .rc-fix { grid-template-columns: minmax(0, 1fr); }
+  .at-report-card .rc-fix { grid-template-columns: minmax(0, 1fr); }
   .at-report-card .rc-sky { height: 210px; }
   .at-report-card .rc-top .rc-wrap { grid-template-columns: minmax(0, 1fr); gap: 22px; }
 }
 .at-report-card .rc-wrap { max-width: 1080px; margin: auto; padding-inline: 20px; }
 
-.at-report-card .rc-gate .rc-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 5vw, 56px); }
+.at-report-card .rc-gate .rc-wrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 5vw, 56px); padding-block: clamp(28px, 5vw, 56px); }
+/* This base rule for .rc-gate .rc-wrap is defined after the main @media(max-width:700px)
+   block above (same specificity as that block's .rc-fix override), so its own mobile
+   collapse needs a separate media query here — placed after it — rather than being
+   folded into the earlier block, or this rule would win the cascade on mobile too. */
+@media (max-width: 700px) { .at-report-card .rc-gate .rc-wrap { grid-template-columns: minmax(0, 1fr); } }
 .at-report-card .rc-about { border-top: 1px solid var(--rc-line); }
-.at-report-card .rc-about .rc-wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 4vw, 48px); }
+.at-report-card .rc-about .rc-wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 4vw, 48px); padding-block: clamp(28px, 4vw, 48px); }
 .at-report-card .rc-about h2 { font-size: 19px; margin-bottom: 8px; }
 .at-report-card .rc-about p { font-size: 15px; color: var(--rc-soft); }
 @media (max-width: 760px) { .at-report-card .rc-about .rc-wrap { grid-template-columns: minmax(0, 1fr); } }
