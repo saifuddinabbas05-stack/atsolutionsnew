@@ -1,7 +1,8 @@
 // Runs every case in report-card.test-cases.json against score(). Usage: npm test
-// Answers use option positions starting at 0. Cases are a copy (not an import) of
-// the reference implementation's test-cases.json, per the handoff note that that
-// folder is reference-only and shouldn't be imported from or served.
+// Answers use option positions starting at 0. The owner-path cases are unchanged
+// from the reference implementation's test-cases.json (that path wasn't touched
+// when the controller path was cut to 5 graded questions); the controller-path
+// cases were hand-computed against the new weights — see report-card.ts's header.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

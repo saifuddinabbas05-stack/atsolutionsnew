@@ -2,9 +2,13 @@
 // grade bands and the score() function. Both the browser (ReportCard.tsx) and the
 // server (Netlify function, when added) import this so there is one copy of the rules.
 //
-// Ported from the reference implementation in /Downloads/handoff/close-report-card.html.
-// Do not change points, weights, copy or grade bands without checking against
-// test-cases.json first — scoring must match every case there exactly.
+// Based on the reference implementation in /Downloads/handoff/close-report-card.html,
+// but deliberately diverges from it: the controller path was cut from 8 to 5 graded
+// questions (dropped Invoices and Entries as graded categories; collapsed Review
+// down to its single outcome question) to reduce drop-off, at the user's request.
+// The owner path is untouched — it already had exactly 5 graded questions.
+// report-card.test-cases.json was rewritten by hand to match this version; it is
+// no longer a copy of the reference's test-cases.json.
 
 /** "Not sure" is stored as this sentinel and excluded from scoring. */
 export const NOT_SURE = -1;
@@ -47,13 +51,9 @@ export const QUESTIONS: Question[] = [
     fix: ["Stop matching the easy transactions by hand", "Most bank lines are routine: rent, utilities, loan payments. Match those by rule and keep people on the exceptions. This is often the easiest part of a close to automate."] },
   { id: "exc", for: "f", cat: "Bank recs", w: 8, q: "When a payment doesn't match, what happens?", o: ["It's flagged within days, during the month", "We find it at month-end and clear it quickly", "We find it at month-end and it takes days of emails", "It often carries into the next month"], s: [4, 2.9, 1.6, 0], ns: true,
     fix: ["Catch unmatched payments weekly", "A 15-minute weekly check of unmatched items beats a month-end hunt, because people still remember what the payment was for."] },
-  { id: "inv", for: "f", cat: "Invoices", w: 14, q: "At month-end, how much time goes into chasing invoices?", h: "Getting them uploaded, approved and coded to the right month.", o: ["Almost none", "A few hours", "A day or two", "Several days, every month"], s: [4, 3, 1.6, 0], ns: true,
-    fix: ["Move the invoice cutoff earlier", "Set a cutoff two business days before month-end, and accrue anything missing from last month's amount. Chase only invoices above a dollar limit you choose."] },
-  { id: "ent2", for: "f", cat: "Entries", w: 14, q: "How are recurring entries and schedules prepared?", h: "Accruals, prepaids, depreciation, loan interest, intercompany.", o: ["The system creates them and we approve", "Mostly templates, with some manual work", "Excel files rolled forward by hand each month", "Built mostly from scratch"], s: [4, 2.9, 1.6, 0], ns: true,
-    fix: ["Get recurring entries out of Excel", "List every entry you repeat each month. Set up the fixed ones as recurring entries in your accounting system first. That removes work and the risk of a broken formula."] },
-  { id: "sign", for: "fo", cat: "Review", w: 10, wo: 10, q: "How does the close get reviewed and signed off?", o: ["In a system that shows who approved what", "A shared checklist", "Email and PDF attachments", "No formal sign-off"], s: [4, 3.1, 1.6, 0], ns: true,
+  { id: "sign", for: "o", cat: "Review", wo: 10, q: "How does the close get reviewed and signed off?", o: ["In a system that shows who approved what", "A shared checklist", "Email and PDF attachments", "No formal sign-off"], s: [4, 3.1, 1.6, 0], ns: true,
     fix: ["Track sign-off in one place", "Replace emailed PDFs with one checklist showing who prepared and who approved each step. It saves follow-up now and searching at audit time."] },
-  { id: "corr", for: "fo", cat: "Review", w: 10, wo: 20, q: "In the past year, how often were numbers corrected after the close?", o: ["Never", "Once or twice", "Three to six times", "Most months"], s: [4, 3, 1.6, 0], ns: true,
+  { id: "corr", for: "fo", cat: "Review", w: 20, wo: 20, q: "In the past year, how often were numbers corrected after the close?", o: ["Never", "Once or twice", "Three to six times", "Most months"], s: [4, 3, 1.6, 0], ns: true,
     fix: ["Find out why numbers get corrected", "Log each correction for three months with its cause. If the same cause shows up twice, add one check for it before the books are final."] },
   { id: "hrs", for: "f", q: "Roughly how many hours does your whole team put into each close?", h: "Add everyone up, including outside bookkeepers.", o: ["Under 40", "40 to 100", "100 to 200", "200 to 300", "More than 300"], ns: true },
   { id: "sys", for: "fo", q: "Which accounting system do you use?", o: ["Yardi Voyager", "Yardi Breeze", "MRI", "AppFolio", "QuickBooks", "Something else"], ns: true },
@@ -64,14 +64,12 @@ export const CATEGORY_ORDER: Record<string, number> = {
   Speed: 0,
   Visibility: 1,
   "Bank recs": 2,
-  Invoices: 3,
-  Entries: 4,
-  Review: 5,
+  Review: 3,
 };
 
 /** Sample answers used for "See a sample report". */
 export const SAMPLE_ANSWERS: Record<string, number> = {
-  role: 1, ent: 1, days: 2, rep: 2, bank: 2, exc: 2, inv: 1, ent2: 2, sign: 1, corr: 1, hrs: 2, sys: 0,
+  role: 1, ent: 1, days: 2, rep: 2, bank: 2, exc: 2, corr: 1, hrs: 2, sys: 0,
 };
 
 export type Grade = "A" | "B" | "C" | "D" | "F";

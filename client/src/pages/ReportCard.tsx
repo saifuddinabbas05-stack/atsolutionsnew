@@ -532,8 +532,8 @@ function About() {
         <div>
           <h2>How grading works</h2>
           <p>
-            Each answer earns points, and timing, bank reconciliation, invoices and entries count most. 85 and up is
-            an A, 70 a B, 55 a C, 40 a D. The scale is our own judgment, not an industry standard.
+            Each answer earns points, and timing and bank reconciliation count most. 85 and up is an A, 70 a B, 55 a
+            C, 40 a D. The scale is our own judgment, not an industry standard.
           </p>
         </div>
         <div>
