@@ -54,7 +54,14 @@
 }
 
 .at-report-card .rc-top { background: var(--rc-deep); color: #fff; }
-.at-report-card .rc-top .rc-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(20px, 5vw, 56px); align-items: center; padding-block: clamp(28px, 5vw, 56px); }
+/* Stacked, not side-by-side: a side-by-side grid put the grade letter in an "auto"
+   column whose width tracks the glyph (A/B/C/D/F all render at slightly different
+   widths), which (a) pushed the headline to a different x position than literally
+   every other heading on the page, which is flush with the page's left margin, and
+   (b) shifted that position depending on which letter grade rendered. Stacking
+   guarantees the headline aligns with every other section regardless of grade. */
+.at-report-card .rc-top .rc-wrap { padding-block: clamp(28px, 5vw, 56px); }
+.at-report-card .rc-top .rc-grade { margin-bottom: clamp(12px, 2vw, 20px); }
 .at-report-card .rc-grade { font-size: clamp(112px, 22vw, 210px); font-weight: 700; line-height: .8; color: var(--rc-lit); }
 /* Overrides the general .at-page .at-report-card h1 ink color above — .rc-top h1 sits
    on a dark-green background and must stay white regardless of light/dark mode. */
@@ -94,7 +101,6 @@
 @media (max-width: 700px) {
   .at-report-card .rc-fix { grid-template-columns: minmax(0, 1fr); }
   .at-report-card .rc-sky { height: 210px; }
-  .at-report-card .rc-top .rc-wrap { grid-template-columns: minmax(0, 1fr); gap: 22px; }
 }
 .at-report-card .rc-wrap { max-width: 1080px; margin: auto; padding-inline: 20px; }
 
