@@ -44,6 +44,21 @@ function loadStoredState(): RCState | null {
   return null;
 }
 
+// Manrope's left side-bearing isn't uniform across glyphs — at the hero's 200px+ font
+// size, straight-stroke letters (B/D/F) render their visible ink ~14.5px right of the
+// text box edge, while rounder ones (A/C) sit much closer (4-6px). That's invisible at
+// body-text sizes but very visible at this scale, and made the huge grade letter look
+// indented compared to the flush-left headline below it. Measured directly off the
+// rendered glyph (pixel-scanned screenshots, not font metrics) at the clamp's 210px
+// max, then expressed in em so it scales with the responsive font-size.
+const GRADE_OPTICAL_OFFSET: Record<Grade, string> = {
+  A: "-0.02em",
+  B: "-0.07em",
+  C: "-0.03em",
+  D: "-0.07em",
+  F: "-0.07em",
+};
+
 const BLURB: Record<Grade, [string, string]> = {
   A: ["Your close is in great shape.", "Most of the routine work runs itself. The gains left are small and specific."],
   B: ["Your close is solid, with room to speed up.", "The basics work. One or two manual steps are likely setting your pace."],
@@ -342,7 +357,9 @@ function ResultSection({
     <section>
       <div className="rc-top">
         <div className="rc-wrap">
-          <div className="rc-grade">{grade}</div>
+          <div className="rc-grade" style={{ marginLeft: GRADE_OPTICAL_OFFSET[grade as Grade] ?? 0 }}>
+            {grade}
+          </div>
           <div>
             {state.sample && <span className="rc-tag">Sample report</span>}
             <h1 ref={headingRef} tabIndex={-1}>
