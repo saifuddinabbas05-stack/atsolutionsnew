@@ -51,12 +51,15 @@ function loadStoredState(): RCState | null {
 // indented compared to the flush-left headline below it. Measured directly off the
 // rendered glyph (pixel-scanned screenshots, not font metrics) at the clamp's 210px
 // max, then expressed in em so it scales with the responsive font-size.
-const GRADE_OPTICAL_OFFSET: Record<Grade, string> = {
+// Includes "?" (shown instead of a letter when there isn't enough answered weight for
+// a fair grade) -- same font-rendering issue, same fix, measured the same way.
+const GRADE_OPTICAL_OFFSET: Record<Grade | "?", string> = {
   A: "-0.02em",
   B: "-0.07em",
   C: "-0.03em",
   D: "-0.07em",
   F: "-0.07em",
+  "?": "-0.05em",
 };
 
 const BLURB: Record<Grade, [string, string]> = {
@@ -357,7 +360,7 @@ function ResultSection({
     <section>
       <div className="rc-top">
         <div className="rc-wrap">
-          <div className="rc-grade" style={{ marginLeft: GRADE_OPTICAL_OFFSET[grade as Grade] ?? 0 }}>
+          <div className="rc-grade" style={{ marginLeft: GRADE_OPTICAL_OFFSET[grade as Grade | "?"] ?? 0 }}>
             {grade}
           </div>
           <div>
