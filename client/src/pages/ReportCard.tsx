@@ -3,6 +3,7 @@ import type { FormEvent, RefObject } from "react";
 import { SiteLayout } from "@/components/SiteLayout";
 import "@/styles/report-card.css";
 import {
+  QUESTIONS,
   SAMPLE_ANSWERS,
   isOwner,
   questionPath,
@@ -17,6 +18,10 @@ import {
 const STORAGE_KEY = "at-report-card-state";
 const NS_LABEL = "Not sure";
 const BOOKING_URL = "/book";
+// Same Web3Forms account BookingForm.tsx already submits to -- this just notifies
+// the team by email, the same as a /book submission. No database, no saved-report
+// page, no server-side grade recalculation: all explicitly out of scope for now.
+const WEB3FORMS_ACCESS_KEY = "37b74794-2641-4778-81d7-07e137208dd4";
 
 type View = "quiz" | "result";
 
@@ -87,17 +92,51 @@ function buildCopyText(r: ScoreResult): string {
   return lines.join("\n");
 }
 
+/** Readable email payload for the team, sent via the same Web3Forms account /book uses. */
+function buildEmailPayload(
+  name: string,
+  email: string,
+  answers: Answers,
+  path: Question[],
+  r: ScoreResult,
+  source: string,
+) {
+  const roleLabel = QUESTIONS.find((q) => q.id === "role")!.o[answers.role];
+  const answerLines = path
+    .map((q) => `${q.q} ${answers[q.id] < 0 ? NS_LABEL : q.o[answers[q.id]]}`)
+    .join("\n");
+  const areasLine = r.cats.map((c) => `${c.n}: ${letterGrade(c.p)}`).join(", ");
+  const fixesLine = r.weak.slice(0, 2).map((w) => w.q.fix![0]).join(" | ") || "None";
+
+  return {
+    access_key: WEB3FORMS_ACCESS_KEY,
+    subject: `Report card ${r.letter} (${roleLabel}) — ${name}`,
+    from_name: "Report Card",
+    name,
+    email,
+    grade: `${r.letter} (${r.pct}/100)`,
+    role: roleLabel,
+    weakest_area: r.weak[0]?.q.cat ?? "None",
+    areas: areasLine,
+    fixes: fixesLine,
+    source,
+    answers: answerLines,
+  };
+}
+
 export function ReportCard() {
   const [state, setState] = useState<RCState>(INITIAL_STATE);
   const [hydrated, setHydrated] = useState(false);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [copiedText, setCopiedText] = useState("");
   const [focusTrigger, setFocusTrigger] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const skipFocus = useRef(true);
+  const honeypotRef = useRef<HTMLInputElement>(null);
 
   // Restore after mount only, so the first client render matches the prerendered
   // HTML exactly (no hydration mismatch) and crawlers/first paint always see Q1.
@@ -167,17 +206,40 @@ export function ReportCard() {
     bump();
   }
 
-  function handleSubmit(ev: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
-    if (!emailValid(email.trim())) {
+    const trimmedEmail = email.trim();
+    if (!emailValid(trimmedEmail)) {
       setFormError("Enter a work email, like name@company.com.");
       return;
     }
+    if (honeypotRef.current?.value) {
+      // Spam trap tripped (a human never fills this field) — pretend success,
+      // don't tell the bot what went wrong, don't send anything.
+      setState((s) => ({ ...s, open: true }));
+      bump();
+      return;
+    }
+    if (!result) return;
     setFormError("");
-    // Phase A: no backend endpoint yet, so nothing is sent or saved — see the
-    // notice below the button. Phase B wires this to a Netlify Function.
-    setState((s) => ({ ...s, open: true }));
-    bump();
+    setSubmitting(true);
+    const source = new URLSearchParams(window.location.search).get("from") ?? "direct";
+    const payload = buildEmailPayload(name.trim(), trimmedEmail, state.answers, path, result, source);
+    try {
+      const resp = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const body = await resp.json();
+      if (!resp.ok || !body.success) throw new Error(body.message || "submit failed");
+      setState((s) => ({ ...s, open: true }));
+      bump();
+    } catch {
+      setFormError("That didn't go through. Check your connection and try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   async function copyResults() {
@@ -274,6 +336,8 @@ export function ReportCard() {
             onEmailChange={setEmail}
             onNameChange={setName}
             formError={formError}
+            submitting={submitting}
+            honeypotRef={honeypotRef}
             onSubmit={handleSubmit}
             onCopy={copyResults}
             copiedText={copiedText}
@@ -326,6 +390,8 @@ interface ResultSectionProps {
   onEmailChange: (v: string) => void;
   onNameChange: (v: string) => void;
   formError: string;
+  submitting: boolean;
+  honeypotRef: RefObject<HTMLInputElement | null>;
   onSubmit: (ev: FormEvent<HTMLFormElement>) => void;
   onCopy: () => void;
   copiedText: string;
@@ -343,6 +409,8 @@ function ResultSection({
   onEmailChange,
   onNameChange,
   formError,
+  submitting,
+  honeypotRef,
   onSubmit,
   onCopy,
   copiedText,
@@ -406,17 +474,28 @@ function ResultSection({
                   inputMode="email"
                 />
               </label>
+              {/* Spam trap: a real visitor never sees or fills this. Any value here
+                  means a bot filled every field blindly, so the submit handler
+                  silently no-ops instead of sending. */}
+              <input
+                ref={honeypotRef}
+                type="text"
+                name="botcheck"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }}
+              />
               <span className="rc-err" role="alert">
                 {formError}
               </span>
-              <button className="rc-btn" type="submit">
-                Show my full report
+              <button className="rc-btn" type="submit" disabled={submitting}>
+                {submitting ? "Sending…" : "Show my full report"}
               </button>
               <p className="rc-small">
-                We&rsquo;ll email you a copy and may follow up about your results. You can opt out any time. We
-                never share your answers with your firm&rsquo;s name attached.
+                We&rsquo;ll pass this along to the team and may follow up about your results. You can opt out any
+                time. We never share your answers with your firm&rsquo;s name attached.
               </p>
-              <p className="rc-small">Preview version: nothing you type here is saved or sent.</p>
             </form>
           </div>
         </div>
