@@ -71,7 +71,11 @@
 .at-report-card .rc-top .rc-link { color: #fff; margin-top: 6px; }
 .at-report-card .rc-gate h2, .at-report-card .rc-sec h2 { font-size: clamp(24px, 3.4vw, 32px); }
 .at-report-card .rc-gate li { margin: 8px 0; }
-.at-report-card .rc-gate ul { padding-left: 20px; color: var(--rc-soft); }
+/* No padding-left here: the original reference's 20px made room for a visible bullet
+   marker, but this project's Tailwind preflight resets ul to list-style:none (no
+   marker ever renders), so that padding was pure dead indentation -- the list text
+   was sitting ~20px right of "Get the full report" above it for no visual reason. */
+.at-report-card .rc-gate ul { color: var(--rc-soft); }
 .at-report-card .rc-form { display: grid; gap: 14px; }
 .at-report-card .rc-form label { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
 .at-report-card .rc-form input { min-height: 48px; padding: 10px 14px; border: 1px solid var(--rc-soft); border-radius: 8px; background: var(--rc-card); font-weight: 400; font-size: 16px; width: 100%; font-family: inherit; color: inherit; }
