@@ -30,7 +30,14 @@
 .at-close .ac-button { display: inline-flex; align-items: center; justify-content: center; gap: 19px; min-height: 50px; padding: 13px 21px; border-radius: 6px; background: var(--green); color: #fff; font-size: 13px; line-height: 1.5; font-weight: 550; transition: transform .2s ease; }
 .at-close .ac-button:hover { transform: translateY(-2px); }
 .at-close .ac-nav .ac-button { min-height: 43px; padding: 11px 17px; font-size: 12px; }
-.at-close .ac-cta-row { display: inline-flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+/* display:flex (not inline-flex) + width:fit-content/margin-inline:auto to center,
+   since text-align:center (which used to center the lone button) only affects
+   inline-level content and a block flex row ignores it.
+   margin-top lives here, not on .ac-button -- it used to sit on .ac-button alone
+   (from when the button was the only element in this area), which pushed just the
+   button down within this row and not the text link beside it, breaking their
+   shared vertical center (measured: button center 14px lower than the link's). */
+.at-close .ac-cta-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; width: fit-content; margin-inline: auto; margin-top: 28px; }
 .at-close .ac-grade-link { font-size: 13px; font-weight: 550; color: inherit; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
 .at-close .ac-final .ac-grade-link { color: #fff; }
 .at-close .ac-menu { display: none; background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 9px; }
@@ -94,7 +101,7 @@
 .at-close .ac-final { padding: 61px 32px 51px; border-radius: 12px; text-align: center; background: #2a4a3c; color: var(--cream); }
 .at-close .ac-final h2 { font-size: clamp(30px, 3.2vw, 43px); color: #fff; }
 .at-close .ac-final p { margin-top: 15px; font-size: 14px; color: var(--tint); }
-.at-close .ac-final .ac-button { background: #fff; color: var(--green); margin-top: 28px; }
+.at-close .ac-final .ac-button { background: #fff; color: var(--green); }
 .at-close .ac-final-note { display: block; font-size: 10px; color: var(--tint); margin-top: 16px; }
 .at-close .ac-footer { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-block: 35px; color: var(--muted); font-size: 12px; margin-top: 35px; border-top: 1px solid var(--line); }
 .at-close .ac-footer div { display: flex; gap: 24px; }
