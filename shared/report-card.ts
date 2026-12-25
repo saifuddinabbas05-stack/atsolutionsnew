@@ -3,10 +3,16 @@
 // server (Netlify function, when added) import this so there is one copy of the rules.
 //
 // Based on the reference implementation in /Downloads/handoff/close-report-card.html,
-// but deliberately diverges from it: the controller path was cut from 8 to 5 graded
-// questions (dropped Invoices and Entries as graded categories; collapsed Review
-// down to its single outcome question) to reduce drop-off, at the user's request.
-// The owner path is untouched — it already had exactly 5 graded questions.
+// but deliberately diverges from it to reduce drop-off, at the user's request:
+//   - controller path cut from 8 to 5 graded questions (dropped Invoices and Entries
+//     as graded categories; collapsed Review to its single outcome question: "corr")
+//   - then cut again to 4: dropped "corr" (correction frequency) entirely from the
+//     controller path, since it's a general close-quality signal rather than one
+//     tied to a specific thing A&T sells, versus "bank"/"exc" which map directly to
+//     the bank-reconciliation automation product. Controller now grades exactly 2
+//     categories (Speed, Bank recs), each backed by 2 questions.
+// The owner path is untouched — it already had exactly 5 graded questions, and
+// "corr" is still one of them (for: "o" now instead of "fo").
 // report-card.test-cases.json was rewritten by hand to match this version; it is
 // no longer a copy of the reference's test-cases.json.
 
@@ -53,7 +59,7 @@ export const QUESTIONS: Question[] = [
     fix: ["Catch unmatched payments weekly", "A 15-minute weekly check of unmatched items beats a month-end hunt, because people still remember what the payment was for."] },
   { id: "sign", for: "o", cat: "Review", wo: 10, q: "How does the close get reviewed and signed off?", o: ["In a system that shows who approved what", "A shared checklist", "Email and PDF attachments", "No formal sign-off"], s: [4, 3.1, 1.6, 0], ns: true,
     fix: ["Track sign-off in one place", "Replace emailed PDFs with one checklist showing who prepared and who approved each step. It saves follow-up now and searching at audit time."] },
-  { id: "corr", for: "fo", cat: "Review", w: 20, wo: 20, q: "In the past year, how often were numbers corrected after the close?", o: ["Never", "Once or twice", "Three to six times", "Most months"], s: [4, 3, 1.6, 0], ns: true,
+  { id: "corr", for: "o", cat: "Review", wo: 20, q: "In the past year, how often were numbers corrected after the close?", o: ["Never", "Once or twice", "Three to six times", "Most months"], s: [4, 3, 1.6, 0], ns: true,
     fix: ["Find out why numbers get corrected", "Log each correction for three months with its cause. If the same cause shows up twice, add one check for it before the books are final."] },
   { id: "hrs", for: "f", q: "Roughly how many hours does your whole team put into each close?", h: "Add everyone up, including outside bookkeepers.", o: ["Under 40", "40 to 100", "100 to 200", "200 to 300", "More than 300"], ns: true },
   { id: "sys", for: "fo", q: "Which accounting system do you use?", o: ["Yardi Voyager", "Yardi Breeze", "MRI", "AppFolio", "QuickBooks", "Something else"], ns: true },
@@ -69,7 +75,7 @@ export const CATEGORY_ORDER: Record<string, number> = {
 
 /** Sample answers used for "See a sample report". */
 export const SAMPLE_ANSWERS: Record<string, number> = {
-  role: 1, ent: 1, days: 2, rep: 2, bank: 2, exc: 2, corr: 1, hrs: 2, sys: 0,
+  role: 1, ent: 1, days: 2, rep: 2, bank: 2, exc: 2, hrs: 2, sys: 0,
 };
 
 export type Grade = "A" | "B" | "C" | "D" | "F";
