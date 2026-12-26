@@ -23,7 +23,7 @@ const team = [
 function BookLink({ compact = false, light = false }: { compact?: boolean; light?: boolean }) {
   return (
     <Link className="ac-button" href="/book">
-      Get a free assessment
+      Book a call
       {!compact && (light ? <ArrowUpRight aria-hidden="true" /> : <ArrowRight aria-hidden="true" />)}
     </Link>
   );
@@ -31,8 +31,8 @@ function BookLink({ compact = false, light = false }: { compact?: boolean; light
 
 function GradeLink() {
   return (
-    <Link className="ac-grade-link" href="/report-card">
-      Grade your close
+    <Link className="ac-grade-link" href="/quiz">
+      Take our quiz
     </Link>
   );
 }
@@ -111,8 +111,8 @@ export function ProductLed() {
               {label}
             </a>
           ))}
-          <BookLink compact />
           <GradeLink />
+          <BookLink compact />
         </nav>
       </header>
 
@@ -131,6 +131,12 @@ export function ProductLed() {
               We interview your team to learn how long your close takes and where the hours go, then
               build AI and custom software that takes the manual work off your team’s plate.
             </p>
+            <div className="ac-hero-cta">
+              <Link className="ac-button" href="/quiz">
+                Take our month-end close quiz
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </div>
           </div>
           <div className="ac-hero-video">
             <HeroVideo />
@@ -267,7 +273,7 @@ export function ProductLed() {
 
         <section className="ac-final ac-container" aria-labelledby="ac-final-heading">
           <h2 id="ac-final-heading">How many hours does your close take today?</h2>
-          <p>Get a free assessment. We’ll show you where the hours are going and how many we can save.</p>
+          <p>Book a free call. We’ll show you where the hours are going and how many we can save.</p>
           <div className="ac-cta-row">
             <BookLink light />
             <GradeLink />

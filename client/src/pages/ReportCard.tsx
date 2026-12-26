@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, RefObject } from "react";
+import { ArrowRight, Clock, Sparkles } from "lucide-react";
 import { SiteLayout } from "@/components/SiteLayout";
 import "@/styles/report-card.css";
 import {
   QUESTIONS,
   SAMPLE_ANSWERS,
+  CATEGORY_ORDER,
+  NOT_SURE,
   isOwner,
   questionPath,
   letterGrade,
+  pointsFor,
   score,
   type Answers,
   type Grade,
@@ -79,6 +83,10 @@ const DAYS_LABELS = ["5 days or fewer", "6 to 7 days", "8 to 10 days", "11 to 15
 const DAYS_TOP = [5, 7, 10, 15, 20];
 const HOURS_LABELS = ["Under 40", "40 to 100", "100 to 200", "200 to 300", "More than 300"];
 const HOURS_WEEKS = ["", "1 to 2.5", "2.5 to 5", "5 to 7.5", "more than 7.5"];
+// Midpoint hours/month for each HOURS_LABELS bucket, used only for the rough
+// cost estimate below -- not shown anywhere as a precise figure.
+const HOURS_MIDPOINTS = [20, 70, 150, 250, 350];
+const BLENDED_HOURLY_RATE = 45;
 const SOURCE_NOTE =
   "Sources: Agora and Talker Research, 200 commercial real estate professionals, 2026 report. Vena Solutions, over 600 finance professionals in all industries, 2026. Your bar shows the top of the range you picked.";
 
@@ -420,7 +428,7 @@ function ResultSection({
   const heading = unsure ? "There isn’t enough here for a fair grade." : BLURB[r.letter][0];
   const paragraph = unsure
     ? "You marked many answers “not sure.” The person who runs your close can finish this in about 3 minutes."
-    : BLURB[r.letter][1] + (low ? ` You lost the most points on ${low.q.cat === "Bank recs" ? "bank reconciliations" : low.q.cat!.toLowerCase()}.` : "");
+    : BLURB[r.letter][1] + (low ? ` You lost the most points on ${low.q.cat!.toLowerCase()}.` : "");
   const showGate = !state.open && !unsure;
   const showFull = state.open && !unsure;
 
@@ -531,15 +539,30 @@ function FullReport({
   else peers.push({ label: "Finance teams in all industries, average", days: 6.2, text: "6.2 days" });
 
   const fixes = r.weak.slice(0, 2);
+  const moreFixes = r.weak.slice(2);
   const hrs = state.answers.hrs;
+  const annualCost =
+    hrs != null && hrs > 0 ? Math.round((HOURS_MIDPOINTS[hrs] * BLENDED_HOURLY_RATE * 12) / 1000) * 1000 : null;
+  const allCats = Array.from(
+    new Set(questionPath(state.answers).map((q) => q.cat).filter((c): c is string => !!c)),
+  ).sort((a, b) => CATEGORY_ORDER[a] - CATEGORY_ORDER[b]);
+  const breakdown = questionPath(state.answers)
+    .filter((q) => q.s)
+    .map((q) => {
+      const v = state.answers[q.id];
+      if (v == null || v < 0) {
+        return { q, answerText: v === NOT_SURE ? "Not sure" : "Skipped", grade: null as Grade | null };
+      }
+      return { q, answerText: q.o[v], grade: letterGrade((pointsFor(q, v, state.answers) / 4) * 100) };
+    });
   const closingHeading = owner
-    ? "Send this to whoever runs your close"
+    ? "Let's fix what's slowing this down"
     : r.letter === "A"
       ? "Want a second opinion on the last few steps?"
       : "See where the hours go";
   const closingParagraph = owner
-    ? "They can take the detailed version in about 3 minutes. Then we can walk through both sets of answers together, free."
-    : "In a free 20-minute review, we’ll go through your answers, look at your slowest step and tell you what’s worth automating. If it isn’t worth it, we’ll say so.";
+    ? "In a free call, we’ll walk through your answers and show you exactly what we’d automate first. If it’s not worth it, we’ll say so."
+    : "In a free review, we’ll go through your answers, look at your slowest step and tell you what’s worth automating. If it isn’t worth it, we’ll say so.";
 
   return (
     <>
@@ -548,21 +571,54 @@ function FullReport({
           <h2>Where your grade comes from</h2>
           <p>Taller is better. This grades the process, not the people running it.</p>
           <div className="rc-sky">
-            {r.cats.map((c) => (
-              <div key={c.n} className={c.p < 55 ? "rc-low" : undefined}>
-                <span className="rc-grade">{letterGrade(c.p)}</span>
-                <i style={{ height: `${Math.max(8, c.p * 0.74)}%` }} />
-              </div>
-            ))}
+            {allCats.map((catName) => {
+              const c = r.cats.find((x) => x.n === catName);
+              if (!c) {
+                return (
+                  <div key={catName} className="rc-empty">
+                    <div className="rc-track" />
+                    <span className="rc-grade rc-grade-empty">Not enough answers</span>
+                  </div>
+                );
+              }
+              return (
+                <div key={c.n} className={c.p < 55 ? "rc-low" : undefined}>
+                  <div className="rc-track">
+                    <i style={{ height: `${Math.max(8, c.p)}%` }} />
+                  </div>
+                  <span className="rc-grade">
+                    {letterGrade(c.p)} <b>{c.p}%</b>
+                  </span>
+                </div>
+              );
+            })}
           </div>
           <div className="rc-names">
-            {r.cats.map((c) => (
-              <span key={c.n}>{c.n}</span>
+            {allCats.map((catName) => (
+              <span key={catName}>{catName}</span>
             ))}
           </div>
         </div>
       </div>
       <div className="rc-sec rc-pale">
+        <div className="rc-wrap">
+          <h2>Your answers, question by question</h2>
+          <p>Every scored answer, and the grade it earned on its own.</p>
+          <div className="rc-breakdown">
+            {breakdown.map(({ q, answerText, grade }) => (
+              <div key={q.id} className="rc-row">
+                <div>
+                  <span className="rc-cat">{q.cat}</span>
+                  <p>{q.q}</p>
+                  <small>{answerText}</small>
+                </div>
+                <span className={"rc-pill" + (grade === "D" || grade === "F" ? " rc-low" : "")}>{grade ?? "—"}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="rc-sec">
         <div className="rc-wrap">
           <h2>{days != null && days >= 0 ? "How your timing compares" : "How long other firms take"}</h2>
           <p>Business days to finish the close.</p>
@@ -580,36 +636,76 @@ function FullReport({
           </p>
         </div>
       </div>
-      <div className="rc-sec">
+      {annualCost != null && (
+        <div className="rc-sec rc-cost">
+          <div className="rc-wrap">
+            <h2>What manual work is costing you</h2>
+            <div className="rc-cost-figure">
+              ${annualCost.toLocaleString()}
+              <span>/year</span>
+            </div>
+            <p>
+              Your team puts in {HOURS_LABELS[hrs].toLowerCase()} hours each close. That&rsquo;s {HOURS_WEEKS[hrs]}{" "}
+              full work weeks, every month.
+            </p>
+            <p className="rc-small">
+              Assuming ${BLENDED_HOURLY_RATE}/hour blended close-related labor cost. Adjust for your team&rsquo;s
+              actual rates.
+            </p>
+          </div>
+        </div>
+      )}
+      <div className="rc-sec rc-pale">
         <div className="rc-wrap">
           <h2>What to fix first</h2>
+          {fixes.length > 0 && <p>Two concrete fixes, and what changes once you automate them.</p>}
           <div className="rc-fix">
             {fixes.length ? (
               fixes.map((f, i) => (
                 <div key={i}>
                   <h3>{f.q.fix![0]}</h3>
-                  <p>{f.q.fix![1]}</p>
+                  <div className="rc-compare">
+                    <div className="rc-today">
+                      <span>
+                        <Clock size={16} /> Today
+                      </span>
+                      <p>{f.q.fix![1]}</p>
+                    </div>
+                    <div className="rc-automated">
+                      <span>
+                        <Sparkles size={16} /> Automated
+                      </span>
+                      <p>{f.q.fix![2]}</p>
+                    </div>
+                  </div>
                 </div>
               ))
             ) : (
               <p>Nothing stands out. Keep your checklist current as you add properties.</p>
             )}
           </div>
-          {hrs != null && hrs > 0 && (
-            <p>
-              Your team puts in {HOURS_LABELS[hrs].toLowerCase()} hours each close. That&rsquo;s{" "}
-              {HOURS_WEEKS[hrs]} full work weeks, every month.
-            </p>
+          {moreFixes.length > 0 && (
+            <div className="rc-also">
+              <h3>Also worth a look</h3>
+              <ul>
+                {moreFixes.map((f) => (
+                  <li key={f.q.id}>
+                    <ArrowRight size={16} />
+                    {f.q.fix![0]}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
       </div>
-      <div className="rc-sec rc-pale">
+      <div className="rc-sec">
         <div className="rc-wrap">
           <h2>{closingHeading}</h2>
           <p>{closingParagraph}</p>
           <div className="rc-act">
             <a className="rc-btn" href={BOOKING_URL}>
-              Book a 20-minute review
+              Book a call
             </a>
             <button className="rc-btn alt" type="button" onClick={onCopy}>
               Copy my results
@@ -631,7 +727,7 @@ function About() {
         <div>
           <h2>How grading works</h2>
           <p>
-            Each answer earns points, and timing and bank reconciliation count most. 85 and up is an A, 70 a B, 55 a
+            Each answer earns points, and timing counts most. 85 and up is an A, 70 a B, 55 a
             C, 40 a D. The scale is our own judgment, not an industry standard.
           </p>
         </div>

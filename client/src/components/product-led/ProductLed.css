@@ -26,6 +26,7 @@
 .at-close .ac-logo-mark span { color: var(--ink); }
 .at-close .ac-logo-copy { font: 700 11px/1 "Manrope", sans-serif; letter-spacing: .05em; text-transform: uppercase; }
 .at-close .ac-nav-links { display: flex; gap: 32px; align-items: center; font-size: 13px; font-weight: 500; }
+.at-close .ac-nav-links > .ac-button { margin-left: auto; }
 .at-close .ac-nav-links > a:not(.ac-button):hover, .at-close .ac-footer a:hover { text-decoration: underline; text-underline-offset: 5px; }
 .at-close .ac-button { display: inline-flex; align-items: center; justify-content: center; gap: 19px; min-height: 50px; padding: 13px 21px; border-radius: 6px; background: var(--green); color: #fff; font-size: 13px; line-height: 1.5; font-weight: 550; transition: transform .2s ease; }
 .at-close .ac-button:hover { transform: translateY(-2px); }
@@ -49,6 +50,7 @@
 .at-close h1 span { color: var(--green); }
 .at-close .ac-hero-copy > p.ac-hero-note { margin-top: 14px; font-size: 13px; line-height: 1.6; color: #7a857e; max-width: 480px; }
 .at-close .ac-hero-copy > p:not(.ac-hero-note) { max-width: 540px; color: var(--muted); font-size: 16px; line-height: 1.85; margin-top: 24px; }
+.at-close .ac-hero-cta { margin-top: 28px; }
 .at-close .ac-hero-video { width: 100%; }
 .at-close .ac-video-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 20px 50px #25342d0d; overflow: hidden; }
 .at-close .ac-video-wrap { position: relative; aspect-ratio: 16 / 9; background: #000; }
@@ -123,12 +125,13 @@
   .at-close .ac-nav-links { display: none; position: absolute; top: 77px; left: -20px; right: -20px; background: var(--cream); border-bottom: 1px solid var(--line); padding: 23px 24px 28px; align-items: stretch; gap: 0; box-shadow: 0 14px 20px #25342d08; }
   .at-close .ac-nav-links.is-open { display: flex; flex-direction: column; }
   .at-close .ac-nav-links > a:not(.ac-button) { padding: 13px 0; }
-  .at-close .ac-nav-links .ac-button { margin-top: 12px; }
+  .at-close .ac-nav-links .ac-button { margin-top: 12px; margin-left: 0; }
   .at-close .ac-hero { grid-template-columns: 1fr; padding-block: 54px 62px; gap: 39px; }
   .at-close .ac-eyebrow { font-size: 9px; margin-bottom: 21px; }
   .at-close h1 { font-size: clamp(32px, 9vw, 48px); max-width: 520px; }
   .at-close .ac-hero-copy > p.ac-hero-note { font-size: 11px; margin-top: 10px; }
   .at-close .ac-hero-copy > p:not(.ac-hero-note) { font-size: 14px; line-height: 1.8; margin-top: 22px; }
+  .at-close .ac-hero-cta { margin-top: 22px; }
   .at-close .ac-button { font-size: 12px; padding-inline: 17px; gap: 11px; }
   .at-close .ac-how, .at-close .ac-team, .at-close .ac-results { padding-block: 58px 60px; }
   .at-close .ac-section-heading { margin-bottom: 27px; }

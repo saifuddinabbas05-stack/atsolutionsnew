@@ -46,7 +46,7 @@ function Router() {
           <Route path="/privacy" component={Privacy} />
           <Route path="/security" component={Security} />
           <Route path="/terms" component={TermsOfService} />
-          <Route path="/report-card" component={ReportCard} />
+          <Route path="/quiz" component={ReportCard} />
           <Route path="/solutions" component={Home} />{" "}
           {/* For now, route back to home anchor in real app */}
           <Route component={NotFound} />

@@ -14,7 +14,7 @@ export const pages: Record<string, PageMeta> = {
       "AI and custom software for commercial real estate investment firms. We measure where your month-end close hours go, then build software that takes the manual work off your accounting team's plate.",
   },
   "/book": {
-    title: "Get a free assessment | A&T Solutions",
+    title: "Book a call | A&T Solutions",
     description:
       "Walk us through your month-end close. We'll measure how long it takes today and how many hours AI and custom software could save your commercial real estate accounting team.",
   },
@@ -35,12 +35,12 @@ export const pages: Record<string, PageMeta> = {
     title: "Terms of Service | A&T Solutions",
     description: "Terms of Service for A&T AI Solutions LLC.",
   },
-  "/report-card": {
+  "/quiz": {
     title: "What grade does your month-end close get?",
     description:
       "Answer a few quick questions about how your team closes the books and get an A to F grade, a comparison with other commercial real estate firms, and the first thing worth fixing.",
     // No dedicated 1200x630 share image exists yet — falls back to OG_IMAGE.
-    // Add `image: \`${SITE_URL}/report-card-og.jpg\`` here once that asset exists.
+    // Add `image: \`${SITE_URL}/quiz-og.jpg\`` here once that asset exists.
   },
 };
 
