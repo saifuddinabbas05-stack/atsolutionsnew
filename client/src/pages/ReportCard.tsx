@@ -44,7 +44,11 @@ function loadStoredState(): RCState | null {
     const raw = sessionStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === "object" && parsed.answers) {
+    // A sample report is a one-off preview, not progress worth resuming -- restoring
+    // it on a fresh visit (e.g. nav back to /quiz after "Back to home") is exactly what
+    // got reported as "there's no way to actually take the quiz, it just shows the
+    // sample again." Start fresh instead whenever the stored state was a sample.
+    if (parsed && typeof parsed === "object" && parsed.answers && !parsed.sample) {
       return { ...INITIAL_STATE, ...parsed };
     }
   } catch {
@@ -54,21 +58,24 @@ function loadStoredState(): RCState | null {
 }
 
 // Manrope's left side-bearing isn't uniform across glyphs — at the hero's 200px+ font
-// size, straight-stroke letters (B/D/F) render their visible ink ~14.5px right of the
-// text box edge, while rounder ones (A/C) sit much closer (4-6px). That's invisible at
+// size, straight-stroke letters (B/D/F) render their visible ink further right of the
+// text box edge than rounder ones (A/C), and "?" differs again. That's invisible at
 // body-text sizes but very visible at this scale, and made the huge grade letter look
-// indented compared to the flush-left headline below it. Measured directly off the
-// rendered glyph (pixel-scanned screenshots, not font metrics) at the clamp's 210px
-// max, then expressed in em so it scales with the responsive font-size.
-// Includes "?" (shown instead of a letter when there isn't enough answered weight for
-// a fair grade) -- same font-rendering issue, same fix, measured the same way.
+// indented compared to the flush-left headline below it. Measured by pixel-scanning
+// actual rendered screenshots for each glyph's true ink column (not font metrics) at
+// the clamp's 210px max, then expressed in em so it scales with the responsive
+// font-size. Re-measured after a user report that it still looked off: the previous
+// table (A:-0.02, B:-0.07, C:-0.03, D:-0.07, F:-0.07, ?:-0.05) undercorrected every
+// letter by a consistent few px against the headline below it -- these values are
+// the re-measured ones, confirmed to bring each glyph's actual ink flush with the
+// headline's, not just the bounding box.
 const GRADE_OPTICAL_OFFSET: Record<Grade | "?", string> = {
-  A: "-0.02em",
-  B: "-0.07em",
-  C: "-0.03em",
-  D: "-0.07em",
-  F: "-0.07em",
-  "?": "-0.05em",
+  A: "-0.011em",
+  B: "-0.051em",
+  C: "-0.016em",
+  D: "-0.051em",
+  F: "-0.051em",
+  "?": "0.007em",
 };
 
 const BLURB: Record<Grade, [string, string]> = {
@@ -81,17 +88,69 @@ const BLURB: Record<Grade, [string, string]> = {
 
 const DAYS_LABELS = ["5 days or fewer", "6 to 7 days", "8 to 10 days", "11 to 15 days", "16 days or more"];
 const DAYS_TOP = [5, 7, 10, 15, 20];
-const HOURS_LABELS = ["Under 40", "40 to 100", "100 to 200", "200 to 300", "More than 300"];
-const HOURS_WEEKS = ["", "1 to 2.5", "2.5 to 5", "5 to 7.5", "more than 7.5"];
-// Midpoint hours/month for each HOURS_LABELS bucket, used only for the rough
-// cost estimate below -- not shown anywhere as a precise figure.
-const HOURS_MIDPOINTS = [20, 70, 150, 250, 350];
 const BLENDED_HOURLY_RATE = 45;
 const SOURCE_NOTE =
   "Sources: Agora and Talker Research, 200 commercial real estate professionals, 2026 report. Vena Solutions, over 600 finance professionals in all industries, 2026. Your bar shows the top of the range you picked.";
 
 function emailValid(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+}
+
+/** `key={question.id}` on the call site remounts this fresh per question, so its
+    local state never bleeds between questions without a manual reset effect. */
+function NumberQuestion({
+  question,
+  existing,
+  onSubmit,
+  onSkip,
+}: {
+  question: Question;
+  existing: number | undefined;
+  onSubmit: (n: number) => void;
+  onSkip: () => void;
+}) {
+  const [value, setValue] = useState(existing != null && existing >= 0 ? String(existing) : "");
+  const [error, setError] = useState("");
+  const min = question.min ?? 1;
+  const max = question.max ?? 500;
+
+  function handleSubmit(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    const n = Number(value.trim());
+    if (!value.trim() || !Number.isInteger(n) || n < min || n > max) {
+      setError(`Enter a whole number between ${min} and ${max.toLocaleString()}.`);
+      return;
+    }
+    setError("");
+    onSubmit(n);
+  }
+
+  return (
+    <form className="rc-num" noValidate onSubmit={handleSubmit}>
+      <input
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        autoComplete="off"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder="e.g. 100"
+        aria-label={question.q}
+        autoFocus
+      />
+      <span className="rc-err" role="alert">
+        {error}
+      </span>
+      <button className="rc-btn" type="submit">
+        Continue
+      </button>
+      {question.ns && (
+        <button type="button" className="rc-link" onClick={onSkip}>
+          {NS_LABEL}
+        </button>
+      )}
+    </form>
+  );
 }
 
 function buildCopyText(r: ScoreResult): string {
@@ -109,9 +168,13 @@ function buildEmailPayload(
   r: ScoreResult,
   source: string,
 ) {
-  const roleLabel = QUESTIONS.find((q) => q.id === "role")!.o[answers.role];
+  const roleLabel = QUESTIONS.find((q) => q.id === "role")!.o![answers.role];
   const answerLines = path
-    .map((q) => `${q.q} ${answers[q.id] < 0 ? NS_LABEL : q.o[answers[q.id]]}`)
+    .map((q) => {
+      const v = answers[q.id];
+      const text = v < 0 ? NS_LABEL : q.input === "number" ? String(v) : q.o![v];
+      return `${q.q} ${text}`;
+    })
     .join("\n");
   const areasLine = r.cats.map((c) => `${c.n}: ${letterGrade(c.p)}`).join(", ");
   const fixesLine = r.weak.slice(0, 2).map((w) => w.q.fix![0]).join(" | ") || "None";
@@ -169,8 +232,24 @@ export function ReportCard() {
       return;
     }
     headingRef.current?.focus({ preventScroll: true });
-    const rect = cardRef.current?.getBoundingClientRect();
-    if (rect && rect.top < 0) cardRef.current?.scrollIntoView();
+    if (cardRef.current) {
+      // Still in the quiz: keep the question card in view if it scrolled off-screen.
+      const rect = cardRef.current.getBoundingClientRect();
+      if (rect.top < 0) cardRef.current.scrollIntoView({ behavior: "instant" });
+    } else {
+      // Transitioned into the result view (quiz finished, "See a sample report", or
+      // "Change my answers" bringing the quiz back) -- #rc-card no longer exists, so
+      // nothing above keeps scroll position sane. Land at the very top (not just the
+      // new heading -- that would crop off the grade letter above it) explicitly;
+      // otherwise the browser's own scroll-anchoring guesses where to put you once a
+      // much-taller chunk of content gets swapped out, which on mobile can leave you
+      // anywhere on the page instead of at the top of what just appeared. Explicit
+      // "instant" overrides this site's global `scroll-behavior: smooth` (index.css,
+      // for the homepage's anchor-link nav) -- without it this correction animates
+      // over a second or two instead of landing immediately, which looked like it was
+      // scrolling to the wrong place rather than correcting itself.
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
   }, [focusTrigger]);
 
   const owner = isOwner(state.answers);
@@ -287,28 +366,38 @@ export function ReportCard() {
                     {current.q}
                   </h2>
                   <p className="rc-hint">{current.h || ""}</p>
-                  <div className="rc-opts">
-                    {current.o.map((text, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        aria-pressed={state.answers[current.id] === idx}
-                        onClick={() => selectOption(current, idx)}
-                      >
-                        {text}
-                      </button>
-                    ))}
-                    {current.ns && (
-                      <button
-                        type="button"
-                        className="rc-ns"
-                        aria-pressed={state.answers[current.id] === -1}
-                        onClick={() => selectOption(current, -1)}
-                      >
-                        {NS_LABEL}
-                      </button>
-                    )}
-                  </div>
+                  {current.input === "number" ? (
+                    <NumberQuestion
+                      key={current.id}
+                      question={current}
+                      existing={state.answers[current.id]}
+                      onSubmit={(n) => selectOption(current, n)}
+                      onSkip={() => selectOption(current, NOT_SURE)}
+                    />
+                  ) : (
+                    <div className="rc-opts">
+                      {current.o!.map((text, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          aria-pressed={state.answers[current.id] === idx}
+                          onClick={() => selectOption(current, idx)}
+                        >
+                          {text}
+                        </button>
+                      ))}
+                      {current.ns && (
+                        <button
+                          type="button"
+                          className="rc-ns"
+                          aria-pressed={state.answers[current.id] === -1}
+                          onClick={() => selectOption(current, -1)}
+                        >
+                          {NS_LABEL}
+                        </button>
+                      )}
+                    </div>
+                  )}
                   <div className="rc-nav">
                     <button
                       type="button"
@@ -432,25 +521,64 @@ function ResultSection({
   const showGate = !state.open && !unsure;
   const showFull = state.open && !unsure;
 
+  const hrs = state.answers.hrs;
+  const ent = state.answers.ent;
+  const annualCost =
+    hrs != null && hrs >= 1 ? Math.round((hrs * BLENDED_HOURLY_RATE * 12) / 1000) * 1000 : null;
+  const hoursPerProperty = hrs != null && hrs >= 1 && ent != null && ent >= 1 ? hrs / ent : null;
+  const showPerProperty = hoursPerProperty != null && hoursPerProperty >= 1 && hoursPerProperty <= 30;
+  const workWeeks = hrs != null && hrs >= 1 ? hrs / 40 : null;
+  const workWeeksLabel = workWeeks != null && workWeeks < 1 ? "under 1" : workWeeks?.toFixed(1).replace(/\.0$/, "");
+  const entLabel = ent != null && ent >= 1 ? String(ent) : null;
+
   return (
     <section>
       <div className="rc-top">
         <div className="rc-wrap">
-          <div className="rc-grade" style={{ marginLeft: GRADE_OPTICAL_OFFSET[grade as Grade | "?"] ?? 0 }}>
-            {grade}
+          <div className="rc-grade-col">
+            <div className="rc-grade" style={{ marginLeft: GRADE_OPTICAL_OFFSET[grade as Grade | "?"] ?? 0 }}>
+              {grade}
+            </div>
+            {state.sample && <span className="rc-tag">Sample report</span>}
           </div>
           <div>
-            {state.sample && <span className="rc-tag">Sample report</span>}
             <h1 ref={headingRef} tabIndex={-1}>
               {heading}
             </h1>
             <p>{paragraph}</p>
             <button type="button" className="rc-link" onClick={onRedo}>
-              Change my answers
+              {state.sample ? "Take the quiz yourself" : "Change my answers"}
             </button>
           </div>
         </div>
       </div>
+
+      {!unsure && annualCost != null && (
+        <div className="rc-sec rc-cost">
+          <div className="rc-wrap">
+            <h2>What manual work is costing you</h2>
+            <div className="rc-cost-figure">
+              <span className="rc-cost-prefix">Up to</span>${annualCost.toLocaleString()}
+              <span>/year</span>
+            </div>
+            <p>
+              Your team puts in about {hrs} hours each close. That&rsquo;s {workWeeksLabel} full work{" "}
+              {workWeeks! <= 1 ? "week" : "weeks"}, every month.
+              {showPerProperty && entLabel && (
+                <>
+                  {" "}
+                  That&rsquo;s about {Math.round(hoursPerProperty!)} hours per property each month, across the{" "}
+                  {entLabel} {ent === 1 ? "property" : "properties"} you manage.
+                </>
+              )}
+            </p>
+            <p className="rc-small">
+              Assuming ${BLENDED_HOURLY_RATE}/hour blended close-related labor cost. Adjust for your team&rsquo;s
+              actual rates.
+            </p>
+          </div>
+        </div>
+      )}
 
       {showGate && (
         <div className="rc-gate">
@@ -534,15 +662,12 @@ function FullReport({
     peers.push({ label: "You", days: DAYS_TOP[days], text: DAYS_LABELS[days] });
   }
   peers.push({ label: "Commercial real estate firms, average", days: 6.9, text: "6.9 days" });
-  if (ent === 0) peers.push({ label: "Finance teams with one entity, average", days: 4.7, text: "4.7 days" });
-  else if (ent >= 2) peers.push({ label: "Finance teams with more than 10 entities, average", days: 8.3, text: "8.3 days" });
+  if (ent === 1) peers.push({ label: "Finance teams with one entity, average", days: 4.7, text: "4.7 days" });
+  else if (ent != null && ent >= 11) peers.push({ label: "Finance teams with more than 10 entities, average", days: 8.3, text: "8.3 days" });
   else peers.push({ label: "Finance teams in all industries, average", days: 6.2, text: "6.2 days" });
 
   const fixes = r.weak.slice(0, 2);
   const moreFixes = r.weak.slice(2);
-  const hrs = state.answers.hrs;
-  const annualCost =
-    hrs != null && hrs > 0 ? Math.round((HOURS_MIDPOINTS[hrs] * BLENDED_HOURLY_RATE * 12) / 1000) * 1000 : null;
   const allCats = Array.from(
     new Set(questionPath(state.answers).map((q) => q.cat).filter((c): c is string => !!c)),
   ).sort((a, b) => CATEGORY_ORDER[a] - CATEGORY_ORDER[b]);
@@ -553,7 +678,7 @@ function FullReport({
       if (v == null || v < 0) {
         return { q, answerText: v === NOT_SURE ? "Not sure" : "Skipped", grade: null as Grade | null };
       }
-      return { q, answerText: q.o[v], grade: letterGrade((pointsFor(q, v, state.answers) / 4) * 100) };
+      return { q, answerText: q.o![v], grade: letterGrade((pointsFor(q, v, state.answers) / 4) * 100) };
     });
   const closingHeading = owner
     ? "Let's fix what's slowing this down"
@@ -578,6 +703,7 @@ function FullReport({
                   <div key={catName} className="rc-empty">
                     <div className="rc-track" />
                     <span className="rc-grade rc-grade-empty">Not enough answers</span>
+                    <span className="rc-cat-name">{catName}</span>
                   </div>
                 );
               }
@@ -589,14 +715,10 @@ function FullReport({
                   <span className="rc-grade">
                     {letterGrade(c.p)} <b>{c.p}%</b>
                   </span>
+                  <span className="rc-cat-name">{catName}</span>
                 </div>
               );
             })}
-          </div>
-          <div className="rc-names">
-            {allCats.map((catName) => (
-              <span key={catName}>{catName}</span>
-            ))}
           </div>
         </div>
       </div>
@@ -636,25 +758,6 @@ function FullReport({
           </p>
         </div>
       </div>
-      {annualCost != null && (
-        <div className="rc-sec rc-cost">
-          <div className="rc-wrap">
-            <h2>What manual work is costing you</h2>
-            <div className="rc-cost-figure">
-              ${annualCost.toLocaleString()}
-              <span>/year</span>
-            </div>
-            <p>
-              Your team puts in {HOURS_LABELS[hrs].toLowerCase()} hours each close. That&rsquo;s {HOURS_WEEKS[hrs]}{" "}
-              full work weeks, every month.
-            </p>
-            <p className="rc-small">
-              Assuming ${BLENDED_HOURLY_RATE}/hour blended close-related labor cost. Adjust for your team&rsquo;s
-              actual rates.
-            </p>
-          </div>
-        </div>
-      )}
       <div className="rc-sec rc-pale">
         <div className="rc-wrap">
           <h2>What to fix first</h2>

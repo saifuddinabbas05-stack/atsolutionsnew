@@ -1,7 +1,7 @@
 [
   {
     "name": "controller best",
-    "answers": { "role": 1, "ent": 1, "days": 0, "rep": 0, "inv": 0, "entr": 0, "sign": 0, "corr": 0, "hrs": 0, "sys": 0 },
+    "answers": { "role": 1, "ent": 6, "days": 0, "rep": 0, "inv": 0, "entr": 0, "sign": 0, "corr": 0, "hrs": 20, "sys": 0 },
     "grade": "A",
     "score": 100,
     "areas": { "Speed": "A", "Invoices": "A", "Entries": "A", "Review": "A" },
@@ -9,7 +9,7 @@
   },
   {
     "name": "controller worst",
-    "answers": { "role": 1, "ent": 1, "days": 4, "rep": 4, "inv": 3, "entr": 3, "sign": 3, "corr": 3, "hrs": 4, "sys": 5 },
+    "answers": { "role": 1, "ent": 6, "days": 4, "rep": 4, "inv": 3, "entr": 3, "sign": 3, "corr": 3, "hrs": 500, "sys": 5 },
     "grade": "F",
     "score": 0,
     "areas": { "Speed": "F", "Invoices": "F", "Entries": "F", "Review": "F" },
@@ -17,15 +17,15 @@
   },
   {
     "name": "typical controller",
-    "answers": { "role": 1, "ent": 1, "days": 2, "rep": 2, "inv": 2, "entr": 2, "sign": 2, "corr": 2, "hrs": 2, "sys": 0 },
+    "answers": { "role": 1, "ent": 6, "days": 2, "rep": 2, "inv": 2, "entr": 2, "sign": 2, "corr": 2, "hrs": 150, "sys": 0 },
     "grade": "D",
     "score": 43,
     "areas": { "Speed": "D", "Invoices": "D", "Entries": "D", "Review": "D" },
     "fixes": ["Find your slowest step", "Move the invoice cutoff earlier"]
   },
   {
-    "name": "same answers, 11-25 entities",
-    "answers": { "role": 1, "ent": 2, "days": 2, "rep": 2, "inv": 2, "entr": 2, "sign": 2, "corr": 2, "hrs": 2, "sys": 0 },
+    "name": "same answers, 11+ entities",
+    "answers": { "role": 1, "ent": 15, "days": 2, "rep": 2, "inv": 2, "entr": 2, "sign": 2, "corr": 2, "hrs": 150, "sys": 0 },
     "grade": "D",
     "score": 47,
     "areas": { "Speed": "C", "Invoices": "D", "Entries": "D", "Review": "D" },
@@ -33,7 +33,7 @@
   },
   {
     "name": "some not sure",
-    "answers": { "role": 1, "ent": 1, "days": -1, "rep": 1, "inv": 1, "entr": -1, "sign": 1, "corr": 0, "hrs": -1, "sys": 1 },
+    "answers": { "role": 1, "ent": 6, "days": -1, "rep": 1, "inv": 1, "entr": -1, "sign": 1, "corr": 0, "hrs": -1, "sys": 1 },
     "grade": "B",
     "score": 81,
     "areas": { "Speed": "B", "Invoices": "B", "Review": "A" },
@@ -41,12 +41,12 @@
   },
   {
     "name": "controller all not sure",
-    "answers": { "role": 1, "ent": 1, "days": -1, "rep": -1, "inv": -1, "entr": -1, "sign": -1, "corr": -1, "hrs": -1, "sys": -1 },
+    "answers": { "role": 1, "ent": 6, "days": -1, "rep": -1, "inv": -1, "entr": -1, "sign": -1, "corr": -1, "hrs": -1, "sys": -1 },
     "grade": null
   },
   {
     "name": "typical owner",
-    "answers": { "role": 0, "ent": 1, "rep": 2, "now": 1, "stat": 2, "sign": 2, "corr": 1, "sys": 1 },
+    "answers": { "role": 0, "ent": 6, "rep": 2, "now": 1, "stat": 2, "sign": 2, "corr": 1, "sys": 1 },
     "grade": "C",
     "score": 57,
     "areas": { "Speed": "D", "Visibility": "C", "Review": "C" },
@@ -54,7 +54,7 @@
   },
   {
     "name": "owner best",
-    "answers": { "role": 0, "ent": 0, "rep": 0, "now": 0, "stat": 0, "sign": 0, "corr": 0, "sys": 0 },
+    "answers": { "role": 0, "ent": 1, "rep": 0, "now": 0, "stat": 0, "sign": 0, "corr": 0, "sys": 0 },
     "grade": "A",
     "score": 100,
     "areas": { "Speed": "A", "Visibility": "A", "Review": "A" },
@@ -62,7 +62,7 @@
   },
   {
     "name": "owner all not sure",
-    "answers": { "role": 0, "ent": 1, "rep": -1, "now": -1, "stat": -1, "sign": -1, "corr": -1, "sys": -1 },
+    "answers": { "role": 0, "ent": 6, "rep": -1, "now": -1, "stat": -1, "sign": -1, "corr": -1, "sys": -1 },
     "grade": null
   }
 ]
